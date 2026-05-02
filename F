@@ -1,0 +1,45 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local localPlayer = Players.LocalPlayer
+local gameEvents = ReplicatedStorage:WaitForChild("Events"):WaitForChild("Game")
+
+-- 1. Функция для поиска активного предмета в твоем инвентаре
+local function checkMyRealItem()
+    local inventory = localPlayer:FindFirstChild("Items")
+    if inventory then
+        for _, item in pairs(inventory:GetChildren()) do
+            -- Проверяем, что предмет не прозрачный (Visible или Transparency)
+            if item:IsA("BasePart") or item:IsA("Model") then
+                if item.PrimaryPart and item.PrimaryPart.Transparency < 1 then
+                    return item.Name
+                end
+            end
+        end
+    end
+    return "Не определен"
+end
+
+-- 2. Отслеживание создания предметов для ВСЕХ (включая соперника)
+gameEvents.CreateItem.OnClientEvent:Connect(function(parent, model, isFake)
+    local ownerName = tostring(parent)
+    local realItemName = model.Name
+    
+    -- Если разработчик скрыл имя (назвал "Model"), ищем меш внутри
+    if realItemName == "Model" then
+        local mesh = model:FindFirstChildWhichIsA("MeshPart", true)
+        if mesh then
+            realItemName = "Модель: " .. mesh.Name
+        end
+    end
+
+    print("---------------------------------")
+    print("🎯 ЦЕЛЬ: " .. ownerName)
+    print("💎 РЕАЛЬНЫЙ ПРЕДМЕТ: " .. realItemName)
+    print("---------------------------------")
+end)
+
+-- 3. Отслеживание заявлений соперника
+gameEvents.SetClaims.OnClientEvent:Connect(function(claim1, claim2)
+    print("📢 ЗАЯВЛЕНИЕ: " .. tostring(claim1) .. " + " .. tostring(claim2))
+    print("✅ ТВОЙ НАСТОЯЩИЙ ПРЕДМЕТ СЕЙЧАС: " .. checkMyRealItem())
+end)
